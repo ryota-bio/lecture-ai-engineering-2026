@@ -4,23 +4,75 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：E2SNUA2DPWU694
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
+2026-12-07T07:32:13.207000+00:00 2026/12/07/[$LATEST]da6326f959ab4b80ae714599fc1695c2 Using model: us.amazon.nova-lite-v1:0
+
+2026-12-07T07:32:15.364000+00:00 2026/12/07/[$LATEST]da6326f959ab4b80ae714599fc1695c2 Bedrock response: {"output": {"message": {"content": [{"text": "DNA, or deoxyribonucleic acid, is a complex molecule that contains the genetic information necessary for the growth, development, functioning, and reproduction of all living organisms and many viruses. Here are some key points about DNA:\n\n1. **Structure**:\n   - DNA is composed of two long strands that form a double helix.\n   - Each strand is made up of nucleotides, which are the building blocks of DNA.\n   - A nucleotide consists of a sugar molecule (deoxyribose), a phosphate group, and a nitrogenous base.\n\n2. **Nitrogenous Bases**:\n   - There are four types of nitrogenous bases in DNA: adenine (A), thymine (T), guanine (G), and cytosine (C).\n   - Base pairing occurs specifically: adenine pairs with thymine (A-T), and guanine pairs with cytosine (G-C).\n\n3. **Function**:\n   - DNA carries genetic instructions used in the growth, development, functioning, and reproduction of all known living organisms.\n   - It encodes the information needed to make proteins and other essential molecules.\n\n4. **Replication**:\n   - DNA replication is the process by which a cell duplicates its DNA before cell division.\n   - This ensures that each new cell receives an identical copy of the DNA.\n\n5. **Genetic Information**:\n   - Genes are specific sequences of DNA that contain the instructions for making proteins.\n   - Variations in DNA sequences can lead to different traits and characteristics.\n\n6. **Importance**:\n   - DNA is crucial for inheritance, as it is passed from parents to offspring.\n   - It also plays a vital role in evolution, as mutations and variations in DNA can lead to changes in species over time.\n\nDNA is often referred to as the \"blueprint\" of life due to its fundamental role in encoding the genetic information that directs all life processes."}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 4, "outputTokens": 390, "totalTokens": 394, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+
+2026-12-07T07:32:15.368000+00:00 2026/12/07/[$LATEST]da6326f959ab4b80ae714599fc1695c2 REPORT RequestId: 2a2763f5-6a12-4b2a-9fe4-717480a51a90     Duration: 3934.36 ms     Billed Duration: 4286 ms        Memory Size: 128 MB      Max Memory Used: 90 MB  Init Duration: 351.62 ms
 
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：Terraformを利用することで、36個のAWSリソースを一括して構築できた。また、Cognitoによる利用者認証が正常に機能し、未認証のAPIアクセスに対して401エラーが返ることを確認した。CloudWatch Logsから、使用したモデル、入出力トークン数、実行時間、メモリ使用量などを確認できた。これらの情報が、アプリケーションの動作確認や運用コストの試算に活用できることを学んだ。
 
 ## 宿題
 
